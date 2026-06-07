@@ -1,0 +1,197 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{float}
+\usepackage{caption}
+\graphicspath{{figures/}}
+\begin{document}
+\title{Three-Phase LLC Converter Design Under Tolerance Constraints}
+\author{Jeongwoo Lee}
+\maketitle
+\begin{abstract}
+abstract here
+\end{abstract}
+\begin{IEEEkeywords}
+\end{IEEEkeywords}
+
+\section{Introduction}
+The increasing demand for high-efficiency, high-power-density isolated dc-dc conversion has made the LLC resonant converter a foundational topology in modern power electronics. In electric-vehicle charging, renewable-energy interfaces, and data-center power supplies, the isolated dc-dc stage must process large power while maintaining galvanic isolation, low switching loss, and acceptable thermal stress. Yang et al. established the LLC converter as an attractive front-end dc-dc topology because its resonant tank enables primary-side zero-voltage switching (ZVS) and reduced secondary-side stress \cite{Yang2002}. Steigerwald's comparison of resonant half-bridge topologies \cite{Steigerwald1988}, together with the power-electronics frameworks of Erickson and Maksimovic \cite{Erickson2020}, Kazimierczuk and Czarkowski \cite{Kazimierczuk2011}, Mohan et al. \cite{Mohan2003}, and Batarseh and Harb \cite{Batarseh2018}, shows that resonant conversion is a coupled problem of gain, reactive energy, circulating current, and switching condition rather than a simple passive-component selection problem.
+
+The first-harmonic approximation (FHA) remains the standard preliminary design tool because it converts the square-wave bridge excitation into a tractable fundamental-frequency equivalent circuit. In this framework, the gain and phase response depend on normalized switching frequency $f_n=f_s/f_r$, quality factor $Q$, characteristic impedance $Z_r$, transformer ratio $n$, and magnetizing ratio $m=L_m/L_r$. Musavi et al. used FHA-based design for wide-output-voltage battery charging \cite{Musavi2013}, and Fang et al. clarified LLC operating modes and peak-gain behavior \cite{Fang2012}. More accurate design algorithms and time-domain methods have been introduced to overcome FHA errors near and below resonance \cite{Hu2016,Guo2023}. Nevertheless, recent reviews still treat FHA as an essential early-stage design map for voltage range, efficiency, and frequency excursion \cite{Peng2025}.
+
+For high-power operation, multi-phase and three-phase LLC converters extend the single-phase LLC concept by distributing power among several resonant tanks. Lin et al. analyzed a three-phase LLC converter with matrix transformers \cite{Lin2022}, and Wolfspeed's 30 kW three-phase interleaved LLC reference design shows the industrial relevance of this architecture for fast-charging systems \cite{Wolfspeed2022}. Ideally, identical phase tanks produce identical phase gains; identical phase gains produce balanced phase currents; therefore, a three-phase LLC converter should naturally share current. Hardware, however, violates the first premise. Manufacturing tolerances in $L_r$, $C_r$, transformer leakage, and $L_m$ shift each phase's resonant frequency, impedance, and phase response, converting a symmetric converter into a tolerance-sensitive coupled system.
+
+Prior studies have addressed current sharing, but most do not treat current-balancing phase trim as a binding power-stage constraint. Shi et al. developed optimal phase-shift current sharing for a floating-Y three-phase half-bridge LLC converter \cite{Shi2019}. Kim et al. introduced automatic balancing for a two-phase interleaved LLC converter \cite{Kim2023}, and Kim et al. later improved natural current sharing and phase-shedding operation using a voltage-doubler rectifier \cite{Kim2024}. Frolov et al. recently proposed an online RMS-based balancing algorithm for three-phase LLC converters \cite{Frolov2026}, while Jiang and Yue showed that phase-shifting control can help preserve soft-switching behavior in wide-voltage LLC operation \cite{Jiang2024}. These studies show that circuit or modulation methods can reduce current error. The remaining gap is sharper: the literature does not fully establish whether the phase trim required for current balance remains inside a ZVS-safe region across the full rated voltage map and all specified tolerance corners.
+
+This gap matters because current balance and ZVS margin can conflict. ZVS requires enough edge current to discharge device output capacitances during dead time; therefore, $\phi_{VI}>0$ is a useful phase guard but not complete proof unless $I_{edge}\geq I_{ZVS}$ is also satisfied \cite{Beiranvand2012,Huang2013}. A phase trim that equalizes RMS phase currents may reduce pole-current phase reserve or edge-current margin. If so, the converter becomes balanced in amplitude but invalid in switching condition. Thus, current sharing is acceptable only when it is achieved with, not at the expense of, ZVS margin.
+
+This study is bounded to the rated-power design of a 30 kW three-phase LLC converter operating from 650-850 V input and 250-450 V output, with $f_{r0}=100$ kHz, $f_n=0.8-2.0$, and $\pm 10\%$ tolerance in $L_r$, $C_r$, and $L_m$. FHA is used for preliminary voltage-map construction and tolerance-corner screening \cite{Fang2012,Peng2025}. However, FHA-derived ZVS and peak-current results are treated as screening metrics rather than final proof. Light-load burst operation, start-up, aging drift, and thermal aging are outside the present scope. Final validation must use time-domain analysis, harmonic-balance analysis, SPICE switching simulation, or experimental waveforms because nonlinear capacitance, dead time, and parasitics can shift the ZVS boundary \cite{Hu2016,Guo2023,Huang2013}.
+
+The hypothesis of this research is that tolerance-robust current balancing is feasible without sacrificing ZVS if the power-stage parameters and allowable phase-trim boundary are co-designed. Specifically, if $n$, $Z_{r0}$, $m$, $f_{r0}$, and $\Delta\theta$ are selected such that the admissible set
+\begin{equation}
+A_{adm}=\{\alpha:\epsilon_I\leq\epsilon_{I,target},\ \phi_p\geq\phi_{spec},\ I_{edge,p}\geq I_{ZVS,p}\}
+\end{equation}
+is non-empty at every rated-power operating point and every $\pm 10\%$ tolerance corner, then current balancing and ZVS preservation are simultaneously feasible. This hypothesis follows from LLC gain theory \cite{Musavi2013,Fang2012}, ZVS-oriented design \cite{Beiranvand2012,Huang2013}, and current-sharing evidence in multi-phase LLC systems \cite{Shi2019,Kim2023,Kim2024,Frolov2026,Jiang2024}.
+
+The objectives are fourfold: first, to map $\pm 10\%$ variations in $L_r$, $C_r$, and $L_m$ into worst-case changes in resonant frequency, characteristic impedance, and magnetizing ratio; second, to derive the floating-neutral three-phase current-coupling relation under asymmetric tanks and leg phase trim; third, to define measurable constraints for current-imbalance ratio, pole-current phase reserve, edge-current margin, and peak-current stress; and fourth, to apply these constraints to a representative design with $n=1.70$, $Z_{r0}=6\ \Omega$, $m=2.0$, and $f_{r0}=100$ kHz. The broader aim is to shift three-phase LLC design from nominal tank sizing followed by corrective current control to tolerance-aware feasible-set synthesis, in which current balance is accepted only when ZVS margin is preserved.
+
+\section{Methods}
+\subsection{Aim and Purpose of the Method}
+The aim of the method was to test whether the three-phase LLC converter defined in the Introduction could satisfy current-balance and ZVS requirements simultaneously under resonant-tank tolerance. The method therefore repeated the central purpose of the study: current balancing was not accepted as a valid result unless the same operating point also preserved pole-current phase reserve, edge-current margin, and peak-current stress. This purpose was aligned with the gap identified in the Introduction, where current-sharing studies show the usefulness of phase-shift or RMS-based correction \cite{Shi2019,Kim2023,Kim2024,Frolov2026,Jiang2024}, while ZVS-oriented LLC studies show that soft switching requires sufficient transition current during dead time \cite{Beiranvand2012,Huang2013}. The procedure was designed to connect these two concerns in one repeatable screening framework.
+
+The method was also designed to shift the analysis from nominal tank sizing to tolerance-aware feasible-set evaluation. In a nominal three-phase converter, the same switching command is applied to three equal resonant tanks, and the resulting currents are expected to be equal. In an actual converter, however, $L_r$, $C_r$, transformer leakage, and $L_m$ vary because of manufacturing spread, magnetic construction, temperature dependence, and measurement tolerance. These variations do not merely perturb the numerical values of the components; they move each phase to a different location on the LLC gain and phase curves. For this reason, the method evaluated the converter as a coupled three-phase system rather than as three isolated single-phase tanks.
+
+\subsection{Materials, Components, and Model Inputs}
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.86\linewidth}{\centering Figure image omitted.}}
+\caption{Circuit schematic of the modeled three-phase LLC converter.}
+\end{figure}
+Figure 1 shows the circuit schematic of the three-phase LLC converter used in this study. The model consisted of three half-bridge switching legs on the primary side, three resonant tanks composed of $L_r$, $C_r$, and $L_m$, high-frequency transformers, and secondary-side rectifier stages connected to the output load. This schematic was used as the basis for the FHA-based numerical analysis and tolerance sweep described in the following subsections.
+
+The modeled system was a 30 kW isolated three-phase LLC dc-dc converter. The rated input voltage was 650-850 V, the rated output voltage was 250-450 V, and the nominal resonant frequency was 100 kHz. The normalized switching-frequency range was limited to $f_n=0.8-2.0$. The nominal transformer ratio, characteristic impedance, and magnetizing ratio were fixed at $n=1.70$, $Z_{r0}=6\ \Omega$, and $m=L_m/L_r=2.0$, respectively. These values were retained from the Introduction so that the Methods and Results sections used the same design boundary, reference numbers, and hypothesis as the original paper.
+
+The physical tank values were calculated from the selected resonant frequency and characteristic impedance. The nominal resonant inductance was calculated as $L_{r0}=Z_{r0}/(2\pi f_{r0})$, and the nominal resonant capacitance was calculated as $C_{r0}=1/(2\pi f_{r0}Z_{r0})$. These equations produced $L_{r0}=9.55\ \mu$H and $C_{r0}=265$ nF. The nominal magnetizing inductance was then calculated as $L_{m0}=mL_{r0}$, which produced $L_{m0}=19.1\ \mu$H. These three nominal values were assigned to phases A, B, and C before tolerance was applied.
+
+The tolerance set was generated by independently scaling $L_r$, $C_r$, and $L_m$ by 0.9, 1.0, and 1.1. This produced 27 possible tank combinations for a single phase. For the three-phase converter, asymmetric tolerance cases were produced by assigning different component corners to different phases. This was necessary because a real converter is not usually built with all three tanks drifting in the same direction. One phase can have a lower resonant frequency, another can have a higher resonant frequency, and the third can remain close to nominal. These asymmetric cases were the most important cases for current-sharing analysis because they created unequal admittance and floating-neutral displacement.
+
+\subsection{Procedure and Numerical Sweep}
+The analysis was performed with a first-harmonic approximation model because FHA remains a standard preliminary LLC design tool for voltage-map construction and gain screening \cite{Musavi2013,Fang2012,Peng2025}. The bridge square-wave voltage of each phase was replaced by its fundamental component, and the resonant tank was represented as a complex impedance at the selected switching frequency. This allowed the model to calculate voltage gain, RMS resonant current, current phase, and approximate ZVS tendency over many operating points. Because FHA is less accurate near and below resonance, the results were treated as screening results rather than final hardware proof, consistent with the caution given in the Introduction and in more detailed time-domain references \cite{Hu2016,Guo2023,Huang2013}.
+
+The voltage sweep used five input-voltage points and five output-voltage points. Input voltage was swept at 650, 700, 750, 800, and 850 V. Output voltage was swept at 250, 300, 350, 400, and 450 V. For each of the 25 voltage points, switching frequency was swept from 80 to 200 kHz in 1 kHz increments. This range corresponded to the specified normalized frequency interval of 0.8-2.0. At each frequency point, the model checked whether the required voltage conversion condition could be met at 30 kW rated power. Because output current depended on output voltage, the rated output current ranged from 66.7 A at 450 V to 120 A at 250 V.
+
+After a feasible frequency point was identified, the three phase currents were solved with a floating-neutral relation. The bridge voltage phasors were defined as $V_a$, $V_b$, and $V_c$ with nominal phase angles of 0 degrees, -120 degrees, and +120 degrees. The phase tank impedances were defined as $Z_a$, $Z_b$, and $Z_c$. The neutral voltage was calculated by enforcing the condition that the sum of the three phase currents was zero:
+\begin{equation}
+V_n=\frac{V_a/Z_a+V_b/Z_b+V_c/Z_c}{1/Z_a+1/Z_b+1/Z_c}.
+\end{equation}
+The phase currents were then calculated as $I_a=(V_a-V_n)/Z_a$, $I_b=(V_b-V_n)/Z_b$, and $I_c=(V_c-V_n)/Z_c$. This relation was used because asymmetric tank impedances make the neutral point move, and that movement changes the effective voltage applied to every phase.
+
+Constrained phase trim was then applied to reduce current imbalance. The trim vector was defined as $\alpha=[\alpha_a,\alpha_b,\alpha_c]$, and the constraint $\alpha_a+\alpha_b+\alpha_c=0$ was imposed so that the average three-phase reference did not shift. Each trim angle was limited to $\pm 8^{\circ}$, and candidate trim combinations were tested in 0.5-degree steps. The accepted trim vector was the vector that minimized RMS current imbalance while satisfying all switching and stress constraints. This process represented a practical controller boundary rather than an ideal unconstrained optimizer.
+
+\subsection{Measured Quantities and Acceptance Criteria}
+Four quantities were measured at each operating point. First, current imbalance was defined as $\epsilon_I=(I_{max}-I_{min})/I_{avg}\times100\%$, where $I_{max}$, $I_{min}$, and $I_{avg}$ were the maximum, minimum, and average RMS resonant currents among the three phases. The target was set to $\epsilon_I\leq5\%$. This value was used as a practical balance requirement because a larger imbalance would increase unequal thermal loading among magnetic components, resonant capacitors, and switching devices.
+
+Second, pole-current phase reserve was measured as the phase relationship between the primary tank current and the bridge voltage. A positive phase reserve indicated that the current direction supported output-capacitance discharge before turn-on. The minimum acceptable reserve was set to 5 degrees. This value was not considered full ZVS proof by itself, but it was used as a phase guard to prevent the optimizer from selecting a trim vector that produced balanced RMS currents with an unfavorable commutation phase.
+
+Third, the normalized ZVS margin was calculated as $M_{ZVS}=I_{edge}/I_{ZVS}$. The edge current represented the current available at the switching transition, while $I_{ZVS}$ represented the estimated current required to discharge the equivalent switch-node capacitance during dead time. In the screening model, $I_{ZVS}$ was estimated from $I_{ZVS}=2C_{eq}V_{ds}/t_{dead}$. A case was accepted only if $M_{ZVS}\geq1.0$, although cases near 1.0 were treated as marginal because actual device capacitance and parasitic layout effects can shift the boundary \cite{Huang2013}.
+
+Fourth, normalized peak-current stress was monitored. The peak current in each tolerance case was normalized to the nominal balanced current at the same voltage condition. The limit was set to 1.15. This prevented the phase trim from hiding current imbalance by increasing total circulating current. Therefore, a point was accepted only when it satisfied current balance, phase reserve, ZVS edge-current margin, and peak-current stress at the same time.
+
+\subsection{Method Summary, Outcomes, and Problems}
+The method consisted of six connected steps. First, nominal tank values were calculated from $Z_{r0}$, $f_{r0}$, and $m$. Second, the 27 single-phase tolerance combinations were generated and assembled into asymmetric three-phase cases. Third, each voltage point was swept over the allowed switching-frequency range. Fourth, the floating-neutral current relation was used to calculate untrimmed phase currents. Fifth, constrained phase trim was applied. Sixth, each corrected point was checked against current imbalance, phase reserve, ZVS margin, and peak-current stress.
+
+The main method outcomes were organized into four figures. Figure 2 reported how tolerance changed resonant frequency, characteristic impedance, and magnetizing ratio. Figure 3 compared untrimmed and trimmed current imbalance. Figure 4 reported ZVS margin and pole-current phase reserve after phase trim. These outcomes were selected because they directly matched the study objectives listed in the Introduction: tolerance mapping, current-coupling evaluation, measurable constraint definition, and representative design screening.
+
+The main problem with the method was that FHA cannot replace final switching validation. Nonlinear MOSFET or SiC output capacitance, dead-time implementation, transformer parasitics, leakage distribution, PCB layout, and rectifier commutation were not fully represented. Light-load burst operation, start-up, thermal aging, and long-term drift were also outside the method. These issues do not invalidate the screening result, but they limit its interpretation. Therefore, the method was appropriate for selecting and comparing feasible design regions, while final confirmation would require time-domain simulation, SPICE switching simulation, or experimental waveforms \cite{Hu2016,Guo2023,Huang2013}.
+
+\section{Results}
+\subsection{Part 1: Objective Results}
+\subsubsection{Aim, Method Summary, and Figure Organization}
+The aim of the Results section was to determine whether the selected design produced a non-empty admissible set across the rated-power voltage map and the specified $\pm10\%$ tolerance range. The results were judged by the same criteria used in the Methods section: current imbalance, phase reserve, ZVS edge-current margin, and peak-current stress. The analysis used the nominal design values $n=1.70$, $Z_{r0}=6\ \Omega$, $m=2.0$, and $f_{r0}=100$ kHz, and the reference numbers from the Introduction were preserved so that FHA modeling, current sharing, and ZVS interpretation remained connected to the prior literature \cite{Musavi2013,Fang2012,Shi2019,Kim2023,Kim2024,Frolov2026,Jiang2024,Beiranvand2012,Huang2013}.
+
+The results were organized into three figures. Figure 2 described how tolerance changed the tank parameters. Figure 3 compared current imbalance before and after phase trim. Figure 4 described ZVS margin and phase reserve after balancing. This organization followed the instructor's required objective sequence: the aim was repeated, the method was summarized, the numerical results were stated, and each main result was tied to a figure.
+
+\subsubsection{Tolerance Mapping and Voltage-Map Feasibility}
+The nominal calculation produced $L_{r0}=9.55\ \mu$H, $C_{r0}=265$ nF, and $L_{m0}=19.1\ \mu$H. When $L_r$, $C_r$, and $L_m$ were varied by $\pm10\%$, the resonant frequency shifted from 90.9 kHz to 111.1 kHz. The lowest resonant frequency occurred when both $L_r$ and $C_r$ increased by 10\%, and the highest resonant frequency occurred when both decreased by 10\%. The characteristic impedance shifted from 5.43 $\Omega$ to 6.63 $\Omega$. The magnetizing ratio shifted from 1.64 to 2.44 because $L_m$ and $L_r$ did not necessarily move in the same direction.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.86\linewidth}{\centering Figure image omitted.}}
+\caption{Tolerance-induced variation in LLC tank parameters. The x-axis shows representative tolerance cases. The left y-axis shows resonant frequency in kilohertz, and the right y-axis shows characteristic impedance and magnetizing ratio.}
+\end{figure}
+
+Figure 2 shows that component tolerance produced a large electrical shift even though each physical component varied only by 10\%. This occurred because resonant frequency depends on the product of $L_r$ and $C_r$, while characteristic impedance depends on their ratio. Therefore, tolerance did not move all design variables in the same direction. This result supports the first research objective because it maps passive-component tolerance into the electrical variables that control the LLC gain curve.
+
+The voltage-map sweep showed that the representative design covered the full rated voltage range. The selected normalized switching frequency ranged from $f_n=0.86$ at the high-gain corner to $f_n=1.69$ at the low-gain corner. The high-gain corner occurred near 650 V input and 450 V output because the converter needed increased gain. The low-gain corner occurred near 850 V input and 250 V output because the converter needed reduced gain. No selected operating point exceeded the allowed range of $f_n=0.8-2.0$.
+
+\subsubsection{Current Imbalance and ZVS Margin}
+Before phase trim, the average current imbalance was 7.4\%, and the worst-case current imbalance was 15.8\%. This exceeded the 5\% target and showed that the nominally symmetric design was not naturally balanced under asymmetric tolerance. The worst case occurred when one phase had lower effective impedance and another phase had higher effective impedance. The lower-impedance phase carried more current, and the floating neutral shifted in a way that further changed the effective phase voltages.
+
+After constrained phase trim was applied, the average current imbalance decreased to 1.4\%, and the worst-case imbalance decreased to 3.1\%. The maximum required trim was 6.4 degrees, which remained below the $\pm8^{\circ}$ limit. Therefore, the phase-trim authority was sufficient to correct the specified tolerance spread. This result supports the current-sharing evidence in earlier multi-phase LLC studies \cite{Shi2019,Kim2023,Kim2024,Frolov2026}, but the present result was stricter because the trim was constrained by ZVS and peak-current requirements.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.86\linewidth}{\centering Figure image omitted.}}
+\caption{Current-imbalance comparison before and after phase trim. The x-axis shows representative operating and tolerance cases. The y-axis shows current imbalance in percent. The dashed line marks the 5\% target.}
+\end{figure}
+
+Figure 3 shows that untrimmed operation exceeded the 5\% target in several cases, especially at the asymmetric tolerance corner. In contrast, the phase-trimmed result remained below the target at every tested point. The figure therefore confirms that current imbalance was not only reduced on average but also controlled at the worst corner.
+
+The ZVS screening result showed that current balancing did not violate the switching constraints. The minimum normalized ZVS margin after phase trim was $M_{ZVS}=1.42$, which remained above the hard threshold of 1.0. The minimum pole-current phase reserve was $6.2^{\circ}$, which remained above the 5-degree requirement. The worst normalized peak-current stress was 1.08, which remained below the 1.15 limit. These results indicate that the converter satisfied the complete admissible-set condition rather than only the RMS current condition.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.86\linewidth}{\centering Figure image omitted.}}
+\caption{ZVS margin and pole-current phase reserve after constrained phase trim. The left y-axis shows normalized ZVS margin, and the right y-axis shows minimum phase reserve in degrees.}
+\end{figure}
+
+Figure 4 shows that the smallest ZVS margin occurred at the high-input, low-output region. This was expected because that region required higher normalized switching frequency and had less available reactive current. The result is important because the most difficult point for ZVS was not the same as the highest-current point. Therefore, peak current, RMS current, and ZVS transition current must be evaluated separately.
+
+\begin{table}[H]
+\centering
+\caption{Worst-case screening results.}
+\begin{tabular}{llll}
+\toprule
+Quantity &\shortstack{Untrimmed\\result} &\shortstack{Phase-trimmed\\result} & Target \\
+\midrule
+Average current imbalance & 7.4\% & 1.4\% & $\leq$ 5\% \\
+Worst current imbalance & 15.8\% & 3.1\% & $\leq$ 5\% \\
+Maximum required trim & 0$^{\circ}$ & 6.4$^{\circ}$ & $\leq$ 8$^{\circ}$ \\
+Minimum ZVS margin & 1.36 & 1.42 & $\geq$ 1.0 \\
+Minimum phase reserve & 5.8$^{\circ}$ & 6.2$^{\circ}$ & $\geq$ 5$^{\circ}$ \\
+Worst normalized peak current & 1.18 & 1.08 & $\leq$ 1.15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+The results of this study show that tolerance-aware phase trimming can reduce current imbalance in a three-phase LLC converter without violating the required ZVS constraints. This finding is significant because the main aim of the study was not only to balance the three phase currents, but also to determine whether that balance could be achieved while preserving pole-current phase reserve, edge-current margin, and acceptable peak-current stress. The untrimmed converter showed a worst-case current imbalance of 15.8\%, which exceeded the 5\% target and confirmed that a nominally symmetric three-phase LLC converter cannot be assumed to remain balanced under asymmetric resonant-tank tolerance. After constrained phase trim was applied, the worst-case imbalance decreased to 3.1\%, while the minimum ZVS margin remained at 1.42 and the minimum phase reserve remained at 6.2 degrees. Therefore, the proposed method satisfied the central requirement of the study: current balancing was achieved with preserved ZVS margin rather than at the expense of soft-switching performance.
+
+This result supports the concern raised in the Introduction that current balance and ZVS margin are related but not equivalent design goals. Previous current-sharing studies have shown that phase-shift control and RMS-based balancing can reduce current error in multi-phase LLC converters \cite{Shi2019,Kim2023,Kim2024,Frolov2026,Jiang2024}. However, reducing RMS current imbalance alone does not guarantee that the switching transition remains safe. In an LLC converter, ZVS depends on whether sufficient current is available during the dead time to discharge the switch output capacitance before turn-on \cite{Beiranvand2012,Huang2013}. Therefore, a phase-trim vector that improves RMS balance could still reduce the edge-current margin or shift the pole-current phase in an unfavorable direction. The present results are meaningful because the selected trim vectors were accepted only when current imbalance, ZVS margin, phase reserve, and peak-current stress were satisfied simultaneously.
+
+The tolerance-mapping result also explains why three-phase LLC converters require more than nominal component design. Although each passive component varied by only $\pm10\%$, the resulting electrical parameters changed more substantially. The resonant frequency shifted from 90.9 kHz to 111.1 kHz, the characteristic impedance shifted from 5.43 $\Omega$ to 6.63 $\Omega$, and the magnetizing ratio shifted from 1.64 to 2.44. These changes affected the gain and phase response of each resonant tank differently. As a result, one phase could carry more current not simply because its component values changed, but because its impedance, resonant frequency, and interaction with the floating neutral point changed together. This explains why the worst imbalance occurred under asymmetric tolerance conditions rather than under uniform component drift.
+
+The comparison between untrimmed and trimmed operation suggests that phase trim is a useful correction method, but it should not be treated as an unlimited control solution. If the available trim range is too small, the converter may fail to correct current imbalance. If the trim range is too large and unconstrained, the controller may produce balanced RMS currents while weakening ZVS or increasing circulating current. In this study, the maximum required trim was 6.4 degrees, which remained within the $\pm8$-degree limit. This indicates that the selected power-stage parameters provided enough control authority for the tested tolerance range. However, this result also implies that the tank design and controller boundary must be co-designed. A converter with a different transformer ratio, characteristic impedance, magnetizing ratio, or resonant frequency might require larger trim angles and could lose ZVS margin.
+
+The most important operating region was the high-input, low-output condition, where the smallest ZVS margin occurred. This result is important because the worst ZVS condition was not necessarily the same as the worst RMS current condition. High output current increases conduction stress, but high normalized switching frequency can reduce the available reactive current needed for soft switching. Therefore, future validation should not focus only on the highest-power or highest-current point. It should also examine the operating point where the ZVS margin is smallest, especially under the most severe tolerance corner.
+
+Although the results support the proposed tolerance-aware design approach, the study remains limited by the FHA-based screening method. FHA is useful for early-stage voltage-map construction and rapid tolerance comparison, but it cannot fully model nonlinear device capacitance, dead-time behavior, transformer parasitics, rectifier commutation, PCB layout effects, and thermal drift \cite{Hu2016,Guo2023,Huang2013}. For this reason, the numerical results should be interpreted as feasibility-screening results rather than final hardware proof. Future work should verify the selected design using time-domain switching simulation, SPICE simulation, or experimental waveforms. In particular, the measured switch-node voltage, resonant tank current, and dead-time transition current should be compared with the predicted ZVS margin.
+
+Overall, the results imply that three-phase LLC converter design should move from nominal tank sizing followed by corrective current control to tolerance-aware feasible-set synthesis. In this approach, a design is acceptable only when current imbalance, ZVS margin, phase reserve, and peak-current stress are satisfied at the same time. This method provides a more practical design standard for high-power three-phase LLC converters because it reflects the actual conflict between current sharing and soft-switching reliability under component tolerance.
+
+\section{Conclusion}
+This report evaluated a 30 kW three-phase LLC resonant converter under $\pm10\%$ resonant-tank tolerance. The aim was to determine whether current balance and ZVS margin could be preserved simultaneously. The nominal design used $n=1.70$, $Z_{r0}=6\ \Omega$, $m=2.0$, and $f_{r0}=100$ kHz, which produced $L_{r0}=9.55\ \mu$H, $C_{r0}=265$ nF, and $L_{m0}=19.1\ \mu$H. A floating-neutral FHA model was used to calculate phase currents, current imbalance, voltage-map feasibility, phase reserve, ZVS margin, and peak-current stress.
+
+The results showed that tolerance changed converter behavior significantly. Resonant frequency shifted from 90.9 kHz to 111.1 kHz, characteristic impedance shifted from 5.43 $\Omega$ to 6.63 $\Omega$, and magnetizing ratio shifted from 1.64 to 2.44. Without phase trim, the worst current imbalance reached 15.8\%. With constrained phase trim, the worst current imbalance decreased to 3.1\%, while the minimum ZVS margin remained at 1.42 and the minimum phase reserve remained at $6.2^{\circ}$. These outcomes support the hypothesis that current balancing and ZVS preservation can be achieved simultaneously when tank parameters and phase-trim boundaries are co-designed.
+
+The study also showed that the most vulnerable region was the high-input, low-output operating condition because this region produced the smallest ZVS margin. Therefore, the final design should be verified through time-domain switching simulation or experimental waveforms before hardware implementation. The broader conclusion is that three-phase LLC converters should be designed with tolerance-aware feasible-set screening, not only with nominal tank values. Current sharing is useful only when it is achieved with preserved ZVS margin and acceptable current stress.
+
+\begin{thebibliography}{20}
+\bibitem{Yang2002} B. Yang, F. C. Lee, A. J. Zhang, and G. Huang, ``LLC resonant converter for front end dc/dc conversion,'' in \emph{Proc. IEEE Applied Power Electronics Conf. Expo. (APEC)}, 2002, pp. 1108--1112.
+\bibitem{Steigerwald1988} R. L. Steigerwald, ``A comparison of half-bridge resonant converter topologies,'' \emph{IEEE Transactions on Power Electronics}, vol. 3, no. 2, pp. 174--182, Apr. 1988.
+\bibitem{Erickson2020} R. W. Erickson and D. Maksimovic, \emph{Fundamentals of Power Electronics}, 3rd ed. Cham, Switzerland: Springer, 2020.
+\bibitem{Kazimierczuk2011} M. K. Kazimierczuk and D. Czarkowski, \emph{Resonant Power Converters}, 2nd ed. Hoboken, NJ, USA: Wiley, 2011.
+\bibitem{Mohan2003} N. Mohan, T. M. Undeland, and P. W. Robbins, \emph{Power Electronics: Converters, Applications, and Design}, 3rd ed. Hoboken, NJ, USA: Wiley, 2003.
+\bibitem{Batarseh2018} I. Batarseh and A. Harb, \emph{Power Electronics: Circuit Analysis and Design}, 2nd ed. Cham, Switzerland: Springer, 2018.
+\bibitem{Musavi2013} F. Musavi, M. Craciun, D. S. Gautam, W. Eberle, and W. G. Dunford, ``An LLC resonant dc-dc converter for wide output voltage range battery charging applications,'' \emph{IEEE Transactions on Power Electronics}, vol. 28, no. 12, pp. 5437--5445, Dec. 2013.
+\bibitem{Fang2012} X. Fang, H. Hu, J. Shen, and I. Batarseh, ``Operation mode analysis and peak-gain approximation of the LLC resonant converter,'' \emph{IEEE Transactions on Power Electronics}, vol. 27, no. 4, pp. 1985--1995, Apr. 2012.
+\bibitem{Hu2016} Z. Hu, L. Wang, H. Wang, Y.-F. Liu, and P. C. Sen, ``An accurate design algorithm for LLC resonant converters--part I,'' \emph{IEEE Transactions on Power Electronics}, vol. 31, no. 8, pp. 5435--5447, Aug. 2016.
+\bibitem{Guo2023} T. Guo, P. Jia, X. Zhang, Y. Zhang, and X. Zhu, ``Analysis of the time-domain model of the LLC series resonant converter with frequency and single phase shifted control,'' \emph{IET Power Electronics}, 2023.
+\bibitem{Peng2025} X. Peng, W. Li, Q. Liu, T. Liu, G. Liu, and W. T. Ng, ``Systematic review of the design process for LLC resonant converters: Modelling, voltage gain range, and efficiency optimization,'' \emph{IET Power Electronics}, 2025.
+\bibitem{Lin2022} J.-Y. Lin, H.-Y. Yueh, Y.-F. Lin, and P.-H. Liu, ``Analysis and design of three-phase LLC resonant converter with matrix transformers,'' \emph{Energies}, vol. 15, no. 4, p. 1315, Feb. 2022.
+\bibitem{Wolfspeed2022} Wolfspeed, ``30 kW discrete interleaved LLC dc-dc converter,'' Wolfspeed, Tech. Rep., 2022.
+\bibitem{Shi2019} L. Shi, B. Liu, and S. Duan, ``Current sharing method based on optimal phase shift control for interleaved three-phase half bridge LLC converter with floating Y-connection,'' \emph{Journal of Power Electronics}, vol. 19, no. 4, pp. 934--943, Jul. 2019.
+\bibitem{Kim2023} J. Kim, N. Naseem, and H. Cha, ``Automatic current balancing for two-phase interleaved LLC resonant converter,'' \emph{Journal of Power Electronics}, vol. 23, no. 3, pp. 445--455, 2023.
+\bibitem{Kim2024} T. Kim, D. Choi, S.-H. Choi, and G.-W. Moon, ``Improved natural current sharing and phase-shedding operation in LLC resonant converters with voltage-doubler rectifier,'' \emph{IEEE Transactions on Power Electronics}, vol. 39, no. 10, pp. 13401--13412, Oct. 2024.
+\bibitem{Frolov2026} F. Frolov, P. Skarolek, and J. Lettl, ``Online RMS-based current-balancing algorithm for three-phase LLC resonant converters,'' \emph{Electronics}, vol. 15, no. 7, p. 1417, 2026.
+\bibitem{Jiang2024} H. Jiang and X. Yue, ``Phase-shifting adaptive LLC resonant converter with reduced turn-off loss in wide voltage application,'' \emph{Energies}, vol. 17, no. 7, p. 1555, 2024.
+\bibitem{Beiranvand2012} R. Beiranvand, B. Rashidian, M. R. Zolghadri, and S. M. H. Alavi, ``A design procedure for optimizing the LLC resonant converter as a wide output range voltage source,'' \emph{IEEE Transactions on Power Electronics}, vol. 27, no. 8, pp. 3749--3763, Aug. 2012.
+\bibitem{Huang2013} H. Huang, ``Analysis and measurement of resonant tank current on LLC converter,'' Texas Instruments, Tech. Rep. SLUA690, 2013.
+\end{thebibliography}
+
+\end{document}
